@@ -161,13 +161,8 @@ export default function AdminPage() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchEvents();
-    fetchAnnouncements();
-  }, [fetchEvents]);
-
   /* ── Fetch announcements from Firestore ── */
-  const fetchAnnouncements = async () => {
+  const fetchAnnouncements = useCallback(async () => {
     try {
       const snap = await getDocs(collection(db, "announcements"));
       const list = snap.docs
@@ -175,7 +170,13 @@ export default function AdminPage() {
         .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
       setAnnouncements(list);
     } catch { /* silent */ }
-  };
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after awaiting Firestore, not during the effect
+    fetchEvents();
+    fetchAnnouncements();
+  }, [fetchEvents, fetchAnnouncements]);
 
   const handleCreateAnnouncement = async () => {
     if (!annTitle.trim() || !annDate.trim() || !annTime.trim() || !annLocation.trim()) return;
