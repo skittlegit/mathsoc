@@ -37,18 +37,20 @@ function writeAnnCache(data: Announcement[]) {
   } catch { /* quota exceeded — ignore */ }
 }
 
-function getInitialAnnState(): { announcements: Announcement[]; hasCache: boolean } {
-  const cached = readAnnCache();
-  return cached ? { announcements: cached, hasCache: true } : { announcements: [], hasCache: false };
-}
-
 export function AnnouncementsProvider({ children }: { children: ReactNode }) {
-  const [initial] = useState(getInitialAnnState);
-  const [announcements, setAnnouncements] = useState<Announcement[]>(initial.announcements);
-  const [loading, setLoading] = useState(!initial.hasCache);
+  // Start empty so the first client render matches the server's HTML
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
+      const cached = readAnnCache();
+      if (cached) {
+        setAnnouncements(cached);
+        setLoading(false);
+      }
+
+      // Always fetch fresh data in background
       try {
         const snap = await getDocs(collection(db, "announcements"));
         const data: Announcement[] = snap.docs

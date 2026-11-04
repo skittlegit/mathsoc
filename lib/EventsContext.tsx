@@ -34,20 +34,20 @@ function writeCache(data: EventItem[]) {
   } catch { /* quota exceeded — ignore */ }
 }
 
-/* Read cache synchronously so first render uses cached data */
-function getInitialState(): { events: EventItem[]; hasCache: boolean } {
-  const cached = readCache();
-  return cached ? { events: cached, hasCache: true } : { events: [], hasCache: false };
-}
-
 export function EventsProvider({ children }: { children: ReactNode }) {
-  const [initial] = useState(getInitialState);
-  const [events, setEvents] = useState<EventItem[]>(initial.events);
-  const [loading, setLoading] = useState(!initial.hasCache);
+  // Start empty so the first client render matches the server's HTML
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Always fetch fresh data in background
     (async () => {
+      const cached = readCache();
+      if (cached) {
+        setEvents(cached);
+        setLoading(false);
+      }
+
+      // Always fetch fresh data in background
       try {
         const snap = await getDocs(collection(db, "events"));
         const data: EventItem[] = snap.docs
